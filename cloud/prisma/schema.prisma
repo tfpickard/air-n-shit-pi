@@ -1,0 +1,109 @@
+// Cloud database schema for Vercel Postgres
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Device registry
+model Device {
+  id            String    @id @default(uuid())
+  name          String?
+  deviceType    String    @default("raspberry-pi-4") @map("device_type")
+  registeredAt  DateTime  @default(now()) @map("registered_at")
+  lastSeenAt    DateTime? @map("last_seen_at")
+  healthStatus  String?   @map("health_status")
+  metadata      Json?
+
+  // Relations
+  deviceKey DeviceKey?
+  readings  Reading[]
+  gpsFixes  GpsFix[]
+  alerts    Alert[]
+
+  @@map("devices")
+}
+
+// Device public keys for authentication
+model DeviceKey {
+  deviceId  String   @id @map("device_id")
+  publicKey String   @map("public_key")
+  keyType   String   @default("ed25519") @map("key_type")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@map("device_keys")
+}
+
+// Sensor readings (cloud replica)
+model Reading {
+  id              String   @id
+  deviceId        String   @map("device_id")
+  edgeTs          DateTime @map("edge_ts")
+  cloudIngestTs   DateTime @default(now()) @map("cloud_ingest_ts")
+  sensorType      String   @map("sensor_type")
+  values          Json
+  schemaVersion   String   @map("schema_version")
+
+  // Relations
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, edgeTs])
+  @@index([sensorType])
+  @@map("readings")
+}
+
+// GPS fixes (cloud replica)
+model GpsFix {
+  id             String   @id
+  deviceId       String   @map("device_id")
+  edgeTs         DateTime @map("edge_ts")
+  cloudIngestTs  DateTime @default(now()) @map("cloud_ingest_ts")
+  latitude       Float?
+  longitude      Float?
+  altitude       Float?
+  speed          Float?
+  fixQuality     Int?     @map("fix_quality")
+  satellites     Int?
+  hdop           Float?
+
+  // Relations
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, edgeTs])
+  @@map("gps_fixes")
+}
+
+// Threshold alerts
+model Alert {
+  id             String    @id @default(uuid())
+  deviceId       String    @map("device_id")
+  alertType      String    @map("alert_type")
+  thresholdValue Float?    @map("threshold_value")
+  actualValue    Float?    @map("actual_value")
+  triggeredAt    DateTime  @default(now()) @map("triggered_at")
+  resolvedAt     DateTime? @map("resolved_at")
+  status         String    @default("active")
+
+  // Relations
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, status])
+  @@map("alerts")
+}
+
+// Request nonces for replay protection
+model RequestNonce {
+  nonce     String   @id
+  deviceId  String   @map("device_id")
+  timestamp DateTime @default(now())
+
+  @@index([timestamp])
+  @@map("request_nonces")
+}

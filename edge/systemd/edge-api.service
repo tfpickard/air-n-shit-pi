@@ -1,0 +1,28 @@
+[Unit]
+Description=Edge API Service
+After=network-online.target edge-sensors.service
+Wants=network-online.target
+Requires=edge-sensors.service
+
+[Service]
+Type=simple
+User=edge
+Group=edge
+WorkingDirectory=/opt/edge-sensors
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=/opt/edge-sensors/venv/bin/uvicorn edge.services.api:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/edge-sensors
+ReadOnlyPaths=/opt/edge-sensors
+
+[Install]
+WantedBy=multi-user.target
