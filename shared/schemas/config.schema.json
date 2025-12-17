@@ -1,0 +1,213 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://air-n-shit-pi.io/schemas/config.schema.json",
+  "title": "Edge Configuration",
+  "description": "Edge device configuration with validation",
+  "type": "object",
+  "required": ["device", "database", "sensors", "api", "uploader", "logging"],
+  "properties": {
+    "device": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Device unique identifier"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable device name"
+        },
+        "location": {
+          "type": "string",
+          "description": "Deployment location"
+        }
+      }
+    },
+    "database": {
+      "type": "object",
+      "required": ["path"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "SQLite database file path"
+        },
+        "wal_mode": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Write-Ahead Logging"
+        },
+        "backup_dir": {
+          "type": "string",
+          "description": "Backup directory path"
+        }
+      }
+    },
+    "sensors": {
+      "type": "object",
+      "properties": {
+        "simulator_mode": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use simulated sensors (no hardware required)"
+        },
+        "scd40": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "interval_seconds": { "type": "number", "default": 5, "minimum": 1 },
+            "timeout_seconds": { "type": "number", "default": 2, "minimum": 0.1 },
+            "i2c_bus": { "type": "integer", "default": 1 },
+            "i2c_address": { "type": "string", "default": "0x62" },
+            "max_consecutive_failures": { "type": "integer", "default": 10 }
+          }
+        },
+        "sgp40": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "interval_seconds": { "type": "number", "default": 5, "minimum": 1 },
+            "warmup_interval_seconds": { "type": "number", "default": 1 },
+            "warmup_duration_seconds": { "type": "number", "default": 60 },
+            "timeout_seconds": { "type": "number", "default": 2 },
+            "i2c_bus": { "type": "integer", "default": 1 },
+            "i2c_address": { "type": "string", "default": "0x59" },
+            "max_consecutive_failures": { "type": "integer", "default": 10 }
+          }
+        },
+        "presence": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "mode": { "type": "string", "enum": ["polling", "event_driven"], "default": "polling" },
+            "interval_seconds": { "type": "number", "default": 1 },
+            "gpio_pin": { "type": "integer", "description": "GPIO pin number (BCM mode)" },
+            "debounce_ms": { "type": "number", "default": 500 }
+          }
+        },
+        "gps": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "device_path": { "type": "string", "default": "/dev/ttyUSB0" },
+            "baud_rate": { "type": "integer", "default": 9600 },
+            "interval_seconds": { "type": "number", "default": 1 },
+            "required_fix_quality": { "type": "integer", "default": 1, "minimum": 0 }
+          }
+        }
+      }
+    },
+    "api": {
+      "type": "object",
+      "required": ["host", "port"],
+      "properties": {
+        "host": {
+          "type": "string",
+          "default": "0.0.0.0",
+          "description": "Bind address (0.0.0.0 for all interfaces, 127.0.0.1 for local only)"
+        },
+        "port": {
+          "type": "integer",
+          "default": 8000,
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "admin_token_path": {
+          "type": "string",
+          "default": "/var/lib/edge-sensors/admin_token",
+          "description": "Path to admin token file"
+        },
+        "cors_origins": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["*"],
+          "description": "Allowed CORS origins"
+        }
+      }
+    },
+    "uploader": {
+      "type": "object",
+      "required": ["cloud_url"],
+      "properties": {
+        "cloud_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Cloud ingest endpoint URL"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "batch_size": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "interval_seconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 1,
+          "description": "Upload attempt interval"
+        },
+        "backoff": {
+          "type": "object",
+          "properties": {
+            "initial_delay_seconds": { "type": "number", "default": 5 },
+            "max_delay_seconds": { "type": "number", "default": 300 },
+            "multiplier": { "type": "number", "default": 2 },
+            "jitter_percent": { "type": "number", "default": 20, "minimum": 0, "maximum": 100 }
+          }
+        },
+        "max_attempts": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1
+        },
+        "timeout_seconds": {
+          "type": "number",
+          "default": 30
+        },
+        "bandwidth_limit_kbps": {
+          "type": "number",
+          "description": "Optional bandwidth throttling in KB/s"
+        }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+          "default": "INFO"
+        },
+        "format": {
+          "type": "string",
+          "enum": ["json", "text"],
+          "default": "json"
+        },
+        "destination": {
+          "type": "string",
+          "enum": ["stdout", "file", "journald"],
+          "default": "journald"
+        },
+        "file_path": {
+          "type": "string",
+          "description": "Log file path (if destination is 'file')"
+        }
+      }
+    },
+    "export": {
+      "type": "object",
+      "properties": {
+        "quickfat_mount_path": {
+          "type": "string",
+          "default": "/media/quickfat",
+          "description": "QuickFAT mount point"
+        }
+      }
+    }
+  }
+}

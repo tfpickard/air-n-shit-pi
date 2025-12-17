@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://air-n-shit-pi.io/schemas/ingest-request.schema.json",
+  "title": "Ingest Request",
+  "description": "Authenticated batch upload request from edge to cloud",
+  "type": "object",
+  "required": ["device_id", "timestamp", "nonce", "body_hash", "signature", "readings"],
+  "properties": {
+    "device_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Device making the request"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Request creation timestamp (for replay protection)"
+    },
+    "nonce": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique request identifier (prevents replay)"
+    },
+    "body_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hash of readings array (hex encoded)"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{128}$",
+      "description": "Ed25519 signature (hex encoded)"
+    },
+    "readings": {
+      "type": "array",
+      "description": "Batch of sensor readings",
+      "items": {
+        "$ref": "reading.schema.json"
+      },
+      "minItems": 1,
+      "maxItems": 1000
+    },
+    "gps_fixes": {
+      "type": "array",
+      "description": "Optional GPS fixes to upload",
+      "items": {
+        "$ref": "gps.schema.json"
+      },
+      "maxItems": 1000
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "const": "1.0.0"
+    }
+  }
+}

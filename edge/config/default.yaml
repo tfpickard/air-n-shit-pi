@@ -1,0 +1,81 @@
+# Edge Sensor System Configuration
+# Default values for production deployment
+
+device:
+  id: "REPLACE_WITH_DEVICE_UUID"
+  name: "Edge Sensor Device"
+  location: "Unknown"
+
+database:
+  path: "/var/lib/edge-sensors/data.db"
+  wal_mode: true
+  backup_dir: "/var/backups/edge-sensors"
+
+sensors:
+  # Set to true for development without hardware
+  simulator_mode: false
+
+  scd40:
+    enabled: true
+    interval_seconds: 5
+    timeout_seconds: 2
+    i2c_bus: 1
+    i2c_address: "0x62"
+    max_consecutive_failures: 10
+
+  sgp40:
+    enabled: true
+    interval_seconds: 5
+    warmup_interval_seconds: 1
+    warmup_duration_seconds: 60
+    timeout_seconds: 2
+    i2c_bus: 1
+    i2c_address: "0x59"
+    max_consecutive_failures: 10
+
+  presence:
+    enabled: true
+    mode: polling
+    interval_seconds: 1
+    gpio_pin: 17  # BCM mode - adjust for your wiring
+    debounce_ms: 500
+    timeout_seconds: 1
+    max_consecutive_failures: 10
+
+  gps:
+    enabled: true
+    device_path: "/dev/ttyUSB0"
+    baud_rate: 9600
+    interval_seconds: 1
+    required_fix_quality: 1
+    timeout_seconds: 3
+    max_consecutive_failures: 20
+
+api:
+  host: "0.0.0.0"  # Bind to all interfaces (use 127.0.0.1 for local only)
+  port: 8000
+  admin_token_path: "/var/lib/edge-sensors/admin_token"
+  cors_origins:
+    - "*"
+
+uploader:
+  cloud_url: "https://your-cloud-instance.vercel.app/api/ingest"
+  enabled: true
+  batch_size: 100
+  interval_seconds: 60
+  max_attempts: 10
+  timeout_seconds: 30
+  backoff:
+    initial_delay_seconds: 5
+    max_delay_seconds: 300
+    multiplier: 2
+    jitter_percent: 20
+
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  format: "json"  # json or text
+  destination: "journald"  # stdout, file, or journald
+  # file_path: "/var/log/edge-sensors/edge.log"
+
+export:
+  quickfat_mount_path: "/media/quickfat"

@@ -1,0 +1,39 @@
+[Unit]
+Description=Edge Sensor Acquisition Service
+Documentation=https://github.com/tfpickard/air-n-shit-pi
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=edge
+Group=edge
+WorkingDirectory=/opt/edge-sensors
+Environment="PYTHONUNBUFFERED=1"
+Environment="DATABASE_PATH=/var/lib/edge-sensors/data.db"
+ExecStart=/opt/edge-sensors/venv/bin/python -m edge.services.sensor_poller
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=edge-sensors
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/edge-sensors
+ReadOnlyPaths=/opt/edge-sensors
+
+# Resource limits
+MemoryMax=512M
+CPUQuota=50%
+
+# Allow access to I2C, GPIO, and USB devices
+DeviceAllow=/dev/i2c-1 rw
+DeviceAllow=/dev/gpiomem rw
+DeviceAllow=/dev/ttyUSB0 rw
+
+[Install]
+WantedBy=multi-user.target
