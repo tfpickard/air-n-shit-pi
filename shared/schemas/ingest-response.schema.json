@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://air-n-shit-pi.io/schemas/ingest-response.schema.json",
+  "title": "Ingest Response",
+  "description": "Response from cloud ingest endpoint with acknowledgements",
+  "type": "object",
+  "required": ["status", "timestamp", "ingested_count"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["success", "partial", "error"],
+      "description": "Overall request status"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Server processing timestamp"
+    },
+    "ingested_count": {
+      "type": "integer",
+      "description": "Number of readings successfully ingested",
+      "minimum": 0
+    },
+    "ingested_ids": {
+      "type": "array",
+      "description": "IDs of successfully ingested readings",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "rejected": {
+      "type": "array",
+      "description": "Rejected readings with reasons",
+      "items": {
+        "type": "object",
+        "required": ["id", "reason"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Rejection reason"
+          },
+          "error_code": {
+            "type": "string",
+            "description": "Machine-readable error code"
+          }
+        }
+      }
+    },
+    "message": {
+      "type": "string",
+      "description": "Human-readable message"
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "const": "1.0.0"
+    }
+  }
+}

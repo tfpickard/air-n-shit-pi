@@ -1,0 +1,90 @@
+# Example Edge Sensor Configuration
+# Copy this to config.yaml and customize for your deployment
+
+device:
+  # Generate with: python -c "import uuid; print(uuid.uuid4())"
+  id: "123e4567-e89b-12d3-a456-426614174000"
+  name: "Living Room Sensor"
+  location: "Home - Living Room"
+
+database:
+  path: "/var/lib/edge-sensors/data.db"
+  wal_mode: true
+  backup_dir: "/var/backups/edge-sensors"
+
+sensors:
+  # IMPORTANT: Set to true for development without hardware
+  simulator_mode: true
+
+  # Sensirion SCD40 - CO₂, Temperature, Humidity
+  scd40:
+    enabled: true
+    interval_seconds: 5  # Read every 5 seconds
+    timeout_seconds: 2
+    i2c_bus: 1
+    i2c_address: "0x62"
+    max_consecutive_failures: 10
+
+  # Sensirion SGP40 - VOC Air Quality
+  sgp40:
+    enabled: true
+    interval_seconds: 5
+    warmup_interval_seconds: 1  # During first 60s, read every 1s
+    warmup_duration_seconds: 60
+    timeout_seconds: 2
+    i2c_bus: 1
+    i2c_address: "0x59"
+    max_consecutive_failures: 10
+
+  # Human Presence Sensor (PIR, etc.)
+  presence:
+    enabled: true
+    mode: polling  # or event_driven (not yet implemented)
+    interval_seconds: 1
+    gpio_pin: 17  # BCM mode - GPIO17 = Physical pin 11
+    debounce_ms: 500
+    timeout_seconds: 1
+    max_consecutive_failures: 10
+
+  # GPS Module (USB)
+  gps:
+    enabled: true
+    device_path: "/dev/ttyUSB0"
+    baud_rate: 9600
+    interval_seconds: 1
+    required_fix_quality: 1  # 0=invalid, 1=GPS, 2=DGPS
+    timeout_seconds: 3
+    max_consecutive_failures: 20  # GPS can take time to acquire
+
+api:
+  host: "0.0.0.0"  # Bind to all interfaces
+  # host: "127.0.0.1"  # Uncomment for local-only access
+  port: 8000
+  admin_token_path: "/var/lib/edge-sensors/admin_token"
+  cors_origins:
+    - "*"  # Allow all origins (restrict in production)
+    # - "http://localhost:3000"  # Example: only allow local UI
+
+uploader:
+  # Replace with your Vercel deployment URL
+  cloud_url: "https://your-project.vercel.app/api/ingest"
+  enabled: true
+  batch_size: 100
+  interval_seconds: 60  # Upload every 60 seconds
+  max_attempts: 10
+  timeout_seconds: 30
+  # bandwidth_limit_kbps: 100  # Optional: limit upload bandwidth
+  backoff:
+    initial_delay_seconds: 5
+    max_delay_seconds: 300  # 5 minutes max backoff
+    multiplier: 2
+    jitter_percent: 20
+
+logging:
+  level: "INFO"
+  format: "json"  # json for structured logs, text for human-readable
+  destination: "journald"  # journald for systemd, stdout for docker, file for manual
+  # file_path: "/var/log/edge-sensors/edge.log"  # Uncomment if destination=file
+
+export:
+  quickfat_mount_path: "/media/quickfat"  # Mount point for removable storage

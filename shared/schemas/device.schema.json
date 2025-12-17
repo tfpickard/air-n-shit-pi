@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://air-n-shit-pi.io/schemas/device.schema.json",
+  "title": "Device",
+  "description": "IoT device metadata and registration",
+  "type": "object",
+  "required": ["id", "schema_version"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique device identifier"
+    },
+    "name": {
+      "type": "string",
+      "description": "Human-readable device name",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "device_type": {
+      "type": "string",
+      "description": "Device hardware type",
+      "default": "raspberry-pi-4"
+    },
+    "software_version": {
+      "type": "string",
+      "description": "Deployed software version (semver + git SHA)"
+    },
+    "registered_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Device registration timestamp"
+    },
+    "last_seen_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last successful communication timestamp"
+    },
+    "health_status": {
+      "type": "string",
+      "enum": ["healthy", "degraded", "critical", "offline"],
+      "description": "Overall device health status"
+    },
+    "location": {
+      "type": "object",
+      "description": "Device deployment location",
+      "properties": {
+        "name": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Additional device metadata",
+      "additionalProperties": true
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "const": "1.0.0"
+    }
+  }
+}

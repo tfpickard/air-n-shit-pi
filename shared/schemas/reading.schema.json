@@ -1,0 +1,134 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://air-n-shit-pi.io/schemas/reading.schema.json",
+  "title": "Sensor Reading",
+  "description": "A single sensor reading with metadata and traceability",
+  "type": "object",
+  "required": ["id", "device_id", "ts", "ts_epoch", "sensor_type", "values", "schema_version"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique reading identifier (correlation ID)"
+    },
+    "device_id": {
+      "type": "string",
+      "description": "Device identifier"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp"
+    },
+    "ts_epoch": {
+      "type": "integer",
+      "description": "Unix epoch timestamp in seconds",
+      "minimum": 0
+    },
+    "sensor_type": {
+      "type": "string",
+      "enum": ["scd40", "sgp40", "presence"],
+      "description": "Type of sensor that generated this reading"
+    },
+    "values": {
+      "type": "object",
+      "description": "Sensor-specific values",
+      "oneOf": [
+        {
+          "title": "SCD40 Reading",
+          "type": "object",
+          "required": ["co2_ppm"],
+          "properties": {
+            "co2_ppm": {
+              "type": "number",
+              "description": "CO₂ concentration in parts per million",
+              "minimum": 0,
+              "maximum": 40000
+            },
+            "temperature_c": {
+              "type": "number",
+              "description": "Temperature in Celsius",
+              "minimum": -40,
+              "maximum": 125
+            },
+            "humidity_percent": {
+              "type": "number",
+              "description": "Relative humidity percentage",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
+        {
+          "title": "SGP40 Reading",
+          "type": "object",
+          "required": ["voc_index"],
+          "properties": {
+            "voc_index": {
+              "type": "number",
+              "description": "VOC index (0-500, 100 is average)",
+              "minimum": 0,
+              "maximum": 500
+            },
+            "raw_signal": {
+              "type": "integer",
+              "description": "Raw sensor signal (optional diagnostic)"
+            },
+            "iaq_index": {
+              "type": "number",
+              "description": "Derived Indoor Air Quality index (0-500)",
+              "minimum": 0,
+              "maximum": 500
+            }
+          }
+        },
+        {
+          "title": "Presence Reading",
+          "type": "object",
+          "required": ["detected"],
+          "properties": {
+            "detected": {
+              "type": "boolean",
+              "description": "Human presence detected"
+            },
+            "confidence": {
+              "type": "number",
+              "description": "Detection confidence (0.0-1.0)",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "distance_cm": {
+              "type": "number",
+              "description": "Estimated distance in centimeters (if supported)",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semantic version of this schema",
+      "const": "1.0.0"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Optional metadata",
+      "properties": {
+        "read_duration_ms": {
+          "type": "number",
+          "description": "Time taken to read sensor in milliseconds"
+        },
+        "retry_count": {
+          "type": "integer",
+          "description": "Number of retries needed"
+        },
+        "sensor_health": {
+          "type": "string",
+          "enum": ["ok", "degraded", "failed"]
+        }
+      }
+    }
+  }
+}
