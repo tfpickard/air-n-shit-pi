@@ -1,0 +1,58 @@
+name: Cloud CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'cloud/**'
+      - 'shared/**'
+      - '.github/workflows/cloud-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'cloud/**'
+      - 'shared/**'
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8
+
+      - name: Install dependencies
+        run: |
+          cd cloud
+          pnpm install
+
+      - name: Lint
+        run: |
+          cd cloud
+          pnpm lint
+
+      - name: Type check
+        run: |
+          cd cloud
+          pnpm type-check
+
+      - name: Run tests
+        run: |
+          cd cloud
+          pnpm test
+
+      - name: Build
+        run: |
+          cd cloud
+          pnpm build
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test

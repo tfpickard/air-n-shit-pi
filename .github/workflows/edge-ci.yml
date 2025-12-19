@@ -1,0 +1,53 @@
+name: Edge CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'edge/**'
+      - 'shared/**'
+      - '.github/workflows/edge-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'edge/**'
+      - 'shared/**'
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          cd edge
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+
+      - name: Lint with ruff
+        run: |
+          cd edge
+          ruff check src/ tests/
+
+      - name: Type check with mypy
+        run: |
+          cd edge
+          mypy src/ --strict
+
+      - name: Run tests
+        run: |
+          cd edge
+          pytest --cov=edge --cov-report=xml --cov-report=term
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./edge/coverage.xml
+          flags: edge
